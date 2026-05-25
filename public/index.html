@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视网膜感光细胞光电转换模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 视网膜感光细胞光电转换模拟</h1>
+        
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="retinaCanvas" width="800" height="500"></canvas>
+                <div class="overlay">
+                    <div class="light-beam" id="lightBeam"></div>
+                </div>
+            </div>
+            
+            <div class="control-panel">
+                <div class="panel-section">
+                    <h3>💡 光刺激控制</h3>
+                    <div class="control-group">
+                        <label>光照强度: <span id="intensityValue">50</span>%</label>
+                        <input type="range" id="intensitySlider" min="0" max="100" value="50">
+                    </div>
+                    <div class="control-group">
+                        <label>波长: <span id="wavelengthValue">550</span> nm</label>
+                        <input type="range" id="wavelengthSlider" min="380" max="750" value="550">
+                    </div>
+                    <div class="wavelength-preview">
+                        <div id="colorPreview" class="color-box"></div>
+                        <span id="colorName">绿光</span>
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <h3>📊 细胞状态</h3>
+                    <div class="status-item">
+                        <span>视紫红质激活:</span>
+                        <div class="progress-bar">
+                            <div id="rhodopsinBar" class="progress-fill"></div>
+                        </div>
+                        <span id="rhodopsinValue">0%</span>
+                    </div>
+                    <div class="status-item">
+                        <span>离子通道关闭:</span>
+                        <div class="progress-bar">
+                            <div id="channelBar" class="progress-fill"></div>
+                        </div>
+                        <span id="channelValue">0%</span>
+                    </div>
+                    <div class="status-item">
+                        <span>膜电位:</span>
+                        <span id="membraneValue" class="value-highlight">-40 mV</span>
+                    </div>
+                    <div class="status-item">
+                        <span>神经递质释放:</span>
+                        <span id="neurotransmitterValue" class="value-highlight">高</span>
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <h3>🎯 游戏得分</h3>
+                    <div class="score-display">
+                        <span class="score-label">当前得分:</span>
+                        <span id="currentScore" class="score-value">0</span>
+                    </div>
+                    <div class="target-display">
+                        <span>目标状态: <span id="targetState">请观察光刺激</span></span>
+                    </div>
+                    <button id="submitBtn" class="btn">提交响应</button>
+                    <button id="resetBtn" class="btn btn-secondary">重置</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <div class="info-box">
+                <h4>📖 光转导级联模型说明</h4>
+                <p>1. 光子 → 视紫红质激活 → G蛋白活化 → 磷酸二酯酶激活</p>
+                <p>2. cGMP水解 → Na⁺通道关闭 → 细胞超极化</p>
+                <p>3. 神经递质释放减少 → 视神经信号产生</p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

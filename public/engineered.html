@@ -1,0 +1,560 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>视网膜感光细胞光电转换模拟 - 工程化版本</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(135deg,#0f1729,#1a2744);color:#e2e8f0;min-height:100vh;padding:20px}
+.container{max-width:1600px;margin:0 auto}
+header{text-align:center;margin-bottom:25px}
+h1{font-size:28px;font-weight:700;color:#60a5fa;margin-bottom:8px;text-shadow:0 0 20px rgba(96,165,250,.3)}
+.subtitle{color:#94a3b8;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 350px 300px;gap:20px;align-items:start}
+@media(max-width:1400px){.grid{grid-template-columns:1fr 350px}}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+.panel{background:rgba(30,41,59,.8);border-radius:16px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,.3);backdrop-filter:blur(10px)}
+.panel-title{font-size:18px;font-weight:600;color:#60a5fa;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid rgba(96,165,250,.2)}
+#retinaCanvas{width:100%;border-radius:12px;background:#0b1220}
+.controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px}
+.control-group{margin-bottom:12px}
+.control-label{display:block;margin-bottom:6px;font-size:13px;color:#94a3b8}
+.value-display{float:right;color:#60a5fa;font-weight:600}
+input[type="range"]{width:100%;height:6px;border-radius:3px;background:#334155;outline:none;-webkit-appearance:none}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#60a5fa;cursor:pointer;transition:transform .2s}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+.wavelength-preview{display:flex;align-items:center;gap:12px;padding:12px;background:rgba(15,23,42,.6);border-radius:10px;margin-top:10px}
+.color-box{width:40px;height:40px;border-radius:8px;border:2px solid rgba(255,255,255,.2)}
+.color-info{flex:1}
+.color-name{font-weight:600;font-size:14px}
+.sensitivity{font-size:12px;color:#94a3b8}
+.status-row{display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(15,23,42,.6);border-radius:8px;margin-bottom:8px}
+.status-label{font-size:13px;color:#94a3b8}
+.status-value{font-weight:600;color:#60a5fa}
+.bar-container{width:100px;height:6px;background:#334155;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#22c55e,#60a5fa);transition:width .1s}
+.btn{width:100%;padding:12px;margin-bottom:8px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,#60a5fa,#3b82f6);color:#fff}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(59,130,246,.4)}
+.btn-secondary{background:#334155;color:#e2e8f0}
+.btn-secondary:hover{background:#475569}
+.btn-success{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+.btn-warning{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.protocol-list{display:flex;flex-direction:column;gap:8px;margin-bottom:15px}
+.protocol-item{padding:10px 14px;background:rgba(15,23,42,.6);border-radius:8px;cursor:pointer;transition:all .2s;font-size:13px}
+.protocol-item:hover{background:rgba(59,130,246,.2)}
+.protocol-item.active{background:rgba(59,130,246,.3);border:1px solid #60a5fa}
+.recording-indicator{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(239,68,68,.15);border-radius:8px;margin-bottom:15px}
+.recording-dot{width:10px;height:10px;background:#ef4444;border-radius:50%;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.records-list{max-height:300px;overflow-y:auto}
+.record-item{padding:10px 12px;background:rgba(15,23,42,.6);border-radius:8px;margin-bottom:8px;font-size:12px}
+.record-header{display:flex;justify-content:space-between;margin-bottom:6px}
+.record-id{color:#60a5fa;font-weight:600}
+.record-meta{color:#94a3b8}
+.section-divider{height:1px;background:rgba(96,165,250,.2);margin:15px 0}
+.graph-container{margin-top:15px;background:rgba(15,23,42,.8);border-radius:10px;padding:15px}
+.graph-title{font-size:13px;color:#94a3b8;margin-bottom:10px}
+#responseGraph{width:100%;height:180px;background:#0b1220;border-radius:8px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.info-box{padding:12px;background:rgba(15,23,42,.6);border-radius:8px}
+.info-box-title{font-size:11px;color:#94a3b8;margin-bottom:4px}
+.info-box-value{font-size:16px;font-weight:600;color:#60a5fa}
+.tab-container{margin-bottom:15px}
+.tab-buttons{display:flex;gap:5px;margin-bottom:10px}
+.tab-btn{flex:1;padding:8px;border:none;border-radius:6px;background:#334155;color:#94a3b8;font-size:12px;cursor:pointer;transition:all .2s}
+.tab-btn.active{background:#60a5fa;color:#fff}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.config-item{padding:8px;background:rgba(15,23,42,.6);border-radius:6px}
+.config-label{font-size:11px;color:#94a3b8;margin-bottom:4px}
+.config-value{font-size:12px;font-weight:600;color:#e2e8f0}
+.preset-badge{display:inline-block;padding:2px 8px;background:rgba(96,165,250,.2);color:#60a5fa;border-radius:10px;font-size:11px;margin-right:5px}
+.analysis-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.analysis-label{font-size:12px;color:#94a3b8}
+.analysis-value{font-size:12px;font-weight:600;color:#22c55e}
+.viz-row{display:flex;gap:15px;margin-top:15px}
+.viz-panel{flex:1}
+.legend{display:flex;gap:15px;justify-content:center;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#94a3b8}
+.legend-color{width:12px;height:3px;border-radius:2px}
+@media(max-width:768px){.controls-grid{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div class="container">
+    <header>
+        <h1>🔬 视网膜感光细胞光电转换模拟</h1>
+        <div class="subtitle">工程化版本 • CIE标准视觉函数 • 完整时间窗记录 • 实验会话管理</div>
+    </header>
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <div class="panel-title">视网膜截面可视化</div>
+                <canvas id="retinaCanvas" width="700" height="450"></canvas>
+                <div class="graph-container">
+                    <div class="graph-title">膜电位实时响应 (基线/刺激/恢复期)</div>
+                    <canvas id="responseGraph"></canvas>
+                    <div class="legend">
+                        <div class="legend-item"><div class="legend-color" style="background:#22c55e"></div>基线</div>
+                        <div class="legend-item"><div class="legend-color" style="background:#60a5fa"></div>刺激期</div>
+                        <div class="legend-item"><div class="legend-color" style="background:#f59e0b"></div>恢复期</div>
+                        <div class="legend-item"><div class="legend-color" style="background:#ef4444"></div>刺激标记</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel" style="margin-top:20px">
+                <div class="panel-title">光转导信号通路</div>
+                <div class="info-grid">
+                    <div class="info-box"><div class="info-box-title">视紫红质激活</div><div class="info-box-value" id="rhodopsin-val">0%</div><div class="bar-container"><div class="bar-fill" id="rhodopsin-bar" style="width:0%"></div></div></div>
+                    <div class="info-box"><div class="info-box-title">G蛋白活化</div><div class="info-box-value" id="gprotein-val">0%</div><div class="bar-container"><div class="bar-fill" id="gprotein-bar" style="width:0%"></div></div></div>
+                    <div class="info-box"><div class="info-box-title">PDE激活</div><div class="info-box-value" id="pde-val">0%</div><div class="bar-container"><div class="bar-fill" id="pde-bar" style="width:0%"></div></div></div>
+                    <div class="info-box"><div class="info-box-title">cGMP浓度</div><div class="info-box-value" id="cgmp-val">100%</div><div class="bar-container"><div class="bar-fill" id="cgmp-bar" style="width:100%"></div></div></div>
+                    <div class="info-box"><div class="info-box-title">离子通道关闭</div><div class="info-box-value" id="channel-val">0%</div><div class="bar-container"><div class="bar-fill" id="channel-bar" style="width:0%"></div></div></div>
+                    <div class="info-box"><div class="info-box-title">膜电位</div><div class="info-box-value" id="vm-val">-40.0 mV</div></div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <div class="panel">
+                <div class="panel-title">⚡ 光刺激控制</div>
+                <div class="control-group">
+                    <label class="control-label">光照强度 <span class="value-display" id="intensity-display">0%</span></label>
+                    <input type="range" id="intensity-slider" min="0" max="100" value="0">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">波长 <span class="value-display" id="wavelength-display">507 nm</span></label>
+                    <input type="range" id="wavelength-slider" min="380" max="750" value="507">
+                </div>
+                <div class="wavelength-preview">
+                    <div class="color-box" id="color-preview"></div>
+                    <div class="color-info">
+                        <div class="color-name" id="color-name">绿光 (峰值)</div>
+                        <div class="sensitivity" id="sensitivity-display">相对灵敏度: 1.000</div>
+                    </div>
+                </div>
+                <div class="section-divider"></div>
+                <div class="control-group">
+                    <label class="control-label">视觉函数</label>
+                    <select id="visual-function-select" style="width:100%;padding:10px;background:#1e293b;color:#e2e8f0;border:none;border-radius:8px">
+                        <option value="scotopic">CIE 1951 暗视觉 (视杆细胞, 507nm)</option>
+                        <option value="photopic">CIE 1924 明视觉 (视锥细胞, 555nm)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="panel" style="margin-top:20px">
+                <div class="panel-title">📊 实验控制</div>
+                <div id="recording-status" class="recording-indicator" style="display:none">
+                    <div class="recording-dot"></div>
+                    <span id="recording-text">记录中...</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">会话ID</span>
+                    <span class="status-value" id="session-id">未连接</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-label">已存记录</span>
+                    <span class="status-value" id="record-count">0</span>
+                </div>
+                <button class="btn btn-success" id="start-session-btn">▶ 启动实验会话</button>
+                <button class="btn btn-primary" id="trigger-flash-btn">⚡ 触发闪光刺激</button>
+                <button class="btn btn-warning" id="stop-recording-btn" disabled>⏹ 停止并保存</button>
+                <button class="btn btn-secondary" id="reset-btn">↺ 重置模拟</button>
+                <div class="section-divider"></div>
+                <div class="panel-title" style="font-size:14px">预设刺激协议</div>
+                <div class="protocol-list">
+                    <div class="protocol-item" data-protocol="flash_weak"><span class="preset-badge">弱光</span>25%强度 闪光刺激</div>
+                    <div class="protocol-item" data-protocol="flash_strong"><span class="preset-badge">强光</span>80%强度 闪光刺激</div>
+                    <div class="protocol-item" data-protocol="intensity_series"><span class="preset-badge">梯度</span>强度系列实验</div>
+                    <div class="protocol-item" data-protocol="spectrum_scan"><span class="preset-badge">光谱</span>波长敏感度扫描</div>
+                </div>
+                <button class="btn btn-primary" id="run-protocol-btn">运行选中协议</button>
+            </div>
+        </div>
+        <div>
+            <div class="panel">
+                <div class="panel-title">📁 实验记录与导出</div>
+                <div class="tab-container">
+                    <div class="tab-buttons">
+                        <button class="tab-btn active" data-tab="records">记录列表</button>
+                        <button class="tab-btn" data-tab="analysis">数据分析</button>
+                        <button class="tab-btn" data-tab="config">参数配置</button>
+                    </div>
+                    <div class="tab-content active" id="tab-records">
+                        <div class="records-list" id="records-list">
+                            <div style="text-align:center;color:#64748b;padding:30px">暂无实验记录</div>
+                        </div>
+                        <div class="section-divider"></div>
+                        <button class="btn btn-primary" id="refresh-records-btn">刷新列表</button>
+                        <button class="btn btn-secondary" id="export-csv-btn">导出CSV</button>
+                    </div>
+                    <div class="tab-content" id="tab-analysis">
+                        <div id="analysis-content">
+                            <div class="analysis-row"><span class="analysis-label">基线电位</span><span class="analysis-value" id="analysis-baseline">- mV</span></div>
+                            <div class="analysis-row"><span class="analysis-label">峰值超极化</span><span class="analysis-value" id="analysis-peak">- mV</span></div>
+                            <div class="analysis-row"><span class="analysis-label">响应幅度</span><span class="analysis-value" id="analysis-amplitude">- mV</span></div>
+                            <div class="analysis-row"><span class="analysis-label">恢复时间常数τ</span><span class="analysis-value" id="analysis-tau">- ms</span></div>
+                            <div class="analysis-row"><span class="analysis-label">刺激持续时间</span><span class="analysis-value" id="analysis-duration">- ms</span></div>
+                            <div class="analysis-row"><span class="analysis-label">采样点数</span><span class="analysis-value" id="analysis-samples">-</span></div>
+                        </div>
+                    </div>
+                    <div class="tab-content" id="tab-config">
+                        <div class="config-grid">
+                            <div class="config-item"><div class="config-label">前置基线时间</div><div class="config-value">500 ms</div></div>
+                            <div class="config-item"><div class="config-label">刺激持续时间</div><div class="config-value">2000 ms</div></div>
+                            <div class="config-item"><div class="config-label">后置恢复时间</div><div class="config-value">3000 ms</div></div>
+                            <div class="config-item"><div class="config-label">总时间窗</div><div class="config-value">5500 ms</div></div>
+                        </div>
+                        <div class="section-divider"></div>
+                        <div style="font-size:12px;color:#94a3b8;line-height:1.6">
+                            <p><strong>模块化配置:</strong></p>
+                            <p>• 视紫红质: CIE标准光谱</p>
+                            <p>• 动力学参数可调节</p>
+                            <p>• 后端持久化存储</p>
+                            <p>• CSV数据导出</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel" style="margin-top:20px">
+                <div class="panel-title">🎯 游戏得分</div>
+                <div style="text-align:center;padding:20px">
+                    <div style="font-size:48px;font-weight:700;color:#fbbf24;text-shadow:0 0 20px rgba(251,191,36,.3)" id="score-display">0</div>
+                    <div style="color:#94a3b8;font-size:14px">当前得分</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="visual-functions.js"></script>
+<script src="cascade-modules.js"></script>
+<script src="experiment-manager.js"></script>
+<script>
+class EngineeredRetinaSimulator {
+    constructor() {
+        this.canvas = document.getElementById('retinaCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.graphCanvas = document.getElementById('responseGraph');
+        this.graphCtx = this.graphCanvas.getContext('2d');
+        this.cascade = new CascadePipeline();
+        this.cascade.createDefaultPipeline();
+        this.experimentManager = new ExperimentManager(this);
+        this.lightIntensity = 0;
+        this.wavelength = 507;
+        this.visualFunctionType = 'scotopic';
+        this.responseHistory = [];
+        this.stimulusMarkers = [];
+        this.score = 0;
+        this.lastRecordId = null;
+        this.selectedProtocol = null;
+        this.init();
+    }
+    init() {
+        this.setupEventListeners();
+        this.updateCascadeVisualFunction();
+        this.experimentManager.on('recordingStarted', () => this.updateRecordingStatus(true));
+        this.experimentManager.on('recordingComplete', data => this.handleRecordingComplete(data));
+        this.experimentManager.on('stimulusTriggered', () => this.addStimulusMarker());
+        this.experimentManager.on('sessionStarted', data => {
+            document.getElementById('session-id').textContent = data.sessionId.slice(-8);
+        });
+        this.animate();
+    }
+    setupEventListeners() {
+        document.getElementById('intensity-slider').addEventListener('input', e => {
+            this.lightIntensity = parseInt(e.target.value);
+            document.getElementById('intensity-display').textContent = this.lightIntensity + '%';
+        });
+        document.getElementById('wavelength-slider').addEventListener('input', e => {
+            this.wavelength = parseInt(e.target.value);
+            document.getElementById('wavelength-display').textContent = this.wavelength + ' nm';
+            this.updateWavelengthPreview();
+        });
+        document.getElementById('visual-function-select').addEventListener('change', e => {
+            this.visualFunctionType = e.target.value;
+            this.updateCascadeVisualFunction();
+            this.updateWavelengthPreview();
+        });
+        document.getElementById('start-session-btn').addEventListener('click', () => {
+            this.experimentManager.startSession();
+            document.getElementById('start-session-btn').disabled = true;
+        });
+        document.getElementById('trigger-flash-btn').addEventListener('click', () => {
+            if (!this.experimentManager.sessionId) {
+                this.experimentManager.startSession().then(() => {
+                    this.experimentManager.triggerStimulus(this.lightIntensity || 50, this.wavelength, 2000);
+                    document.getElementById('stop-recording-btn').disabled = false;
+                });
+            } else {
+                this.experimentManager.triggerStimulus(this.lightIntensity || 50, this.wavelength, 2000);
+                document.getElementById('stop-recording-btn').disabled = false;
+            }
+        });
+        document.getElementById('stop-recording-btn').addEventListener('click', () => {
+            const result = this.experimentManager.stopRecordingAndSave();
+            this.updateRecordingStatus(false);
+            document.getElementById('stop-recording-btn').disabled = true;
+            this.lastRecordId = result?.recording?.id;
+        });
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            this.reset();
+        });
+        document.querySelectorAll('.protocol-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.protocol-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+                this.selectedProtocol = item.dataset.protocol;
+            });
+        });
+        document.getElementById('run-protocol-btn').addEventListener('click', () => {
+            if (this.selectedProtocol) {
+                const protocols = this.experimentManager.getPresetProtocols();
+                const protocol = protocols.find(p => p.id === this.selectedProtocol);
+                if (protocol) this.runProtocol(protocol);
+            }
+        });
+        document.getElementById('refresh-records-btn').addEventListener('click', () => this.refreshRecords());
+        document.getElementById('export-csv-btn').addEventListener('click', () => {
+            if (this.lastRecordId) this.experimentManager.exportRecord(this.lastRecordId);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+            });
+        });
+        this.updateWavelengthPreview();
+    }
+    updateCascadeVisualFunction() {
+        const photoisomerization = this.cascade.getModule('视紫红质光激活');
+        if (photoisomerization) {
+            photoisomerization.config.visualFunction = this.visualFunctionType;
+        }
+    }
+    updateWavelengthPreview() {
+        const rgb = this.wavelengthToRGB(this.wavelength);
+        document.getElementById('color-preview').style.background = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+        const sensitivity = VisualFunctions[this.visualFunctionType](this.wavelength);
+        const names = { '紫光': [380, 450], '蓝光': [450, 495], '青光': [495, 520], '绿光': [520, 570], '黄光': [570, 590], '橙光': [590, 620], '红光': [620, 750] };
+        let colorName = '未知';
+        for (const [name, range] of Object.entries(names)) {
+            if (this.wavelength >= range[0] && this.wavelength < range[1]) { colorName = name; break; }
+        }
+        const peak = VisualFunctions.getPeakWavelength(this.visualFunctionType);
+        if (this.wavelength === peak) colorName += ' (峰值)';
+        document.getElementById('color-name').textContent = colorName;
+        document.getElementById('sensitivity-display').textContent = `相对灵敏度: ${sensitivity.toFixed(3)}`;
+    }
+    wavelengthToRGB(wavelength) {
+        let r, g, b;
+        if (wavelength >= 380 && wavelength < 440) { r = -(wavelength - 440) / 60; g = 0; b = 1; }
+        else if (wavelength >= 440 && wavelength < 490) { r = 0; g = (wavelength - 440) / 50; b = 1; }
+        else if (wavelength >= 490 && wavelength < 510) { r = 0; g = 1; b = -(wavelength - 510) / 20; }
+        else if (wavelength >= 510 && wavelength < 580) { r = (wavelength - 510) / 70; g = 1; b = 0; }
+        else if (wavelength >= 580 && wavelength < 645) { r = 1; g = -(wavelength - 645) / 65; b = 0; }
+        else { r = 1; g = 0; b = 0; }
+        let factor = 0.3 + 0.7 * (wavelength >= 380 && wavelength < 420 ? (wavelength - 380) / 40 : wavelength >= 645 ? (750 - wavelength) / 105 : 1);
+        return { r: Math.round(255 * r * factor), g: Math.round(255 * g * factor), b: Math.round(255 * b * factor) };
+    }
+    updateSimulation() {
+        this.cascade.setLight(this.lightIntensity, this.wavelength);
+        const state = this.cascade.update(16);
+        state.lightIntensity = this.lightIntensity;
+        state.wavelength = this.wavelength;
+        this.responseHistory.push(state);
+        if (this.responseHistory.length > 200) this.responseHistory.shift();
+        if (this.experimentManager.isRecording) this.experimentManager.recordSample(state);
+        this.updateUI(state);
+        return state;
+    }
+    updateUI(state) {
+        document.getElementById('rhodopsin-val').textContent = (state.rhodopsinActivation || 0).toFixed(0) + '%';
+        document.getElementById('rhodopsin-bar').style.width = (state.rhodopsinActivation || 0) + '%';
+        if (state.modules && state.modules['G蛋白活化']) {
+            const g = Math.min(100, state.modules['G蛋白活化'].output / 5);
+            document.getElementById('gprotein-val').textContent = g.toFixed(0) + '%';
+            document.getElementById('gprotein-bar').style.width = g + '%';
+        }
+        if (state.modules && state.modules['PDE激活']) {
+            const p = Math.min(100, state.modules['PDE激活'].output / 10);
+            document.getElementById('pde-val').textContent = p.toFixed(0) + '%';
+            document.getElementById('pde-bar').style.width = p + '%';
+        }
+        if (state.modules && state.modules['cGMP水解']) {
+            const c = state.modules['cGMP水解'].output || 0;
+            document.getElementById('cgmp-val').textContent = c.toFixed(0) + '%';
+            document.getElementById('cgmp-bar').style.width = c + '%';
+        }
+        document.getElementById('channel-val').textContent = (state.channelClosure || 0).toFixed(0) + '%';
+        document.getElementById('channel-bar').style.width = (state.channelClosure || 0) + '%';
+        document.getElementById('vm-val').textContent = (state.membranePotential || -40).toFixed(1) + ' mV';
+        document.getElementById('score-display').textContent = this.score;
+    }
+    drawRetina() {
+        const ctx = this.ctx;
+        ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        const layers = [
+            { name: '色素上皮层', y: 50, h: 30, color: '#5c3d2e' },
+            { name: '视杆外段', y: 90, h: 80, color: '#7c3aed' },
+            { name: '外核层', y: 180, h: 40, color: '#1e40af' },
+            { name: '外网层', y: 230, h: 30, color: '#374151' },
+            { name: '内核层', y: 270, h: 40, color: '#1e3a5f' },
+            { name: '神经节细胞层', y: 320, h: 35, color: '#1e3a5f' },
+            { name: '视神经纤维', y: 365, h: 30, color: '#374151' }
+        ];
+        layers.forEach(layer => {
+            ctx.fillStyle = layer.color; ctx.globalAlpha = 0.6;
+            ctx.fillRect(50, layer.y, this.canvas.width - 100, layer.h); ctx.globalAlpha = 1;
+            ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = '11px Arial'; ctx.fillText(layer.name, 10, layer.y + layer.h / 2 + 4);
+        });
+        const state = this.cascade.getState();
+        const activation = (state.rhodopsinActivation || 0) / 100;
+        if (activation > 0.05) {
+            ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 20 * activation;
+            ctx.fillStyle = `rgba(239,68,68,${0.3 * activation})`;
+            ctx.fillRect(50, 90, this.canvas.width - 100, 80);
+            ctx.shadowBlur = 0;
+        }
+        if (this.lightIntensity > 0) {
+            const rgb = this.wavelengthToRGB(this.wavelength);
+            ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.15)`;
+            ctx.fillRect(50, 0, this.canvas.width - 100, 90);
+            for (let i = 0; i < 8; i++) {
+                const x = 80 + i * 80 + Math.sin(Date.now() / 500 + i) * 10;
+                ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.6)`;
+                ctx.beginPath(); ctx.arc(x, 40 + Math.random() * 30, 2 + Math.random(), 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        const rodCount = 7;
+        for (let i = 0; i < rodCount; i++) {
+            const x = 100 + i * 80;
+            ctx.fillStyle = 'rgba(139,92,246,0.4)'; ctx.fillRect(x - 8, 95, 16, 70);
+            const closure = (state.channelClosure || 0) / 100;
+            ctx.fillStyle = closure > 0.5 ? '#ef4444' : '#22c55e';
+            ctx.fillRect(x - 10, 175, 20 * (1 - closure), 5);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1;
+        for (let i = 0; i < 8; i++) {
+            ctx.beginPath(); ctx.moveTo(50, 5 + i * 55); ctx.lineTo(this.canvas.width - 50, 5 + i * 55); ctx.stroke();
+        }
+    }
+    drawResponseGraph() {
+        const ctx = this.graphCtx;
+        const w = this.graphCanvas.width, h = this.graphCanvas.height;
+        ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+            ctx.beginPath(); ctx.moveTo(0, h / 4 * i); ctx.lineTo(w, h / 4 * i); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke(); ctx.setLineDash([]);
+        if (this.responseHistory.length < 2) return;
+        const data = this.responseHistory.slice(-150);
+        ctx.lineWidth = 2; ctx.beginPath();
+        data.forEach((pt, i) => {
+            const x = (i / (data.length - 1)) * w;
+            const normalized = (pt.membranePotential + 75) / 40;
+            const y = h - normalized * h;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#60a5fa'; ctx.stroke();
+        this.stimulusMarkers.forEach(markerIdx => {
+            const x = (markerIdx / data.length) * w;
+            ctx.strokeStyle = 'rgba(239,68,68,0.6)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        });
+    }
+    addStimulusMarker() { this.stimulusMarkers.push(this.responseHistory.length); }
+    updateRecordingStatus(active) { document.getElementById('recording-status').style.display = active ? 'flex' : 'none'; }
+    handleRecordingComplete(data) {
+        const { recording, analysis } = data;
+        this.updateAnalysisDisplay(analysis, recording);
+        this.score += 50;
+        this.refreshRecords();
+        this.stimulusMarkers = [];
+        document.getElementById('stop-recording-btn').disabled = true;
+    }
+    updateAnalysisDisplay(analysis, recording) {
+        document.getElementById('analysis-baseline').textContent =
+            analysis.baseline.membranePotential ? analysis.baseline.membranePotential.mean.toFixed(1) + ' mV' : '-';
+        document.getElementById('analysis-peak').textContent =
+            analysis.stimulus.membranePotential ? analysis.stimulus.membranePotential.min.toFixed(1) + ' mV' : '-';
+        document.getElementById('analysis-amplitude').textContent =
+            analysis.stimulus.peakAmplitude ? Math.abs(analysis.stimulus.peakAmplitude).toFixed(1) + ' mV' : '-';
+        document.getElementById('analysis-tau').textContent =
+            analysis.recovery.timeConstantTau ? analysis.recovery.timeConstantTau.toFixed(0) + ' ms' : '-';
+        document.getElementById('analysis-duration').textContent = recording.metadata.stimulusDuration + ' ms';
+        document.getElementById('analysis-samples').textContent = recording.metadata.sampleCount;
+    }
+    async refreshRecords() {
+        const records = await this.experimentManager.getAllRecords();
+        document.getElementById('record-count').textContent = records.length;
+        const list = document.getElementById('records-list');
+        if (records.length === 0) {
+            list.innerHTML = '<div style="text-align:center;color:#64748b;padding:30px">暂无实验记录</div>';
+            return;
+        }
+        list.innerHTML = records.slice(-5).reverse().map(rec => `
+            <div class="record-item">
+                <div class="record-header">
+                    <span class="record-id">#${rec.id?.slice(-6) || '---'}</span>
+                    <span class="record-meta">${new Date(rec.timestamp).toLocaleTimeString()}</span>
+                </div>
+                <div style="font-size:11px;color:#94a3b8">
+                    强度: ${rec.metadata?.lightIntensity || 0}% | 波长: ${rec.metadata?.wavelength || 0}nm
+                    ${rec.analysis?.stimulus?.peakAmplitude ? '| 幅度: ' + Math.abs(rec.analysis.stimulus.peakAmplitude).toFixed(1) + 'mV' : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+    async runProtocol(protocol) {
+        if (!this.experimentManager.sessionId) await this.experimentManager.startSession();
+        document.getElementById('run-protocol-btn').disabled = true;
+        document.getElementById('run-protocol-btn').textContent = '运行中...';
+        if (protocol.wavelengths) {
+            for (const wl of protocol.wavelengths) {
+                this.wavelength = wl;
+                document.getElementById('wavelength-slider').value = wl;
+                document.getElementById('wavelength-display').textContent = wl + ' nm';
+                this.updateWavelengthPreview();
+                this.experimentManager.startManualRecording();
+                await this.experimentManager.delay(500);
+                this.experimentManager.triggerStimulus(protocol.intensity, wl, protocol.duration);
+                await this.experimentManager.delay(protocol.duration + 3000 + protocol.isi);
+            }
+        } else if (protocol.intensities) {
+            for (const intensity of protocol.intensities) {
+                this.lightIntensity = intensity;
+                document.getElementById('intensity-slider').value = intensity;
+                document.getElementById('intensity-display').textContent = intensity + '%';
+                this.experimentManager.startManualRecording();
+                await this.experimentManager.delay(500);
+                this.experimentManager.triggerStimulus(intensity, protocol.wavelength, protocol.duration);
+                await this.experimentManager.delay(protocol.duration + 3000 + protocol.isi);
+            }
+        } else {
+            await this.experimentManager.runProtocol(protocol);
+        }
+        document.getElementById('run-protocol-btn').disabled = false;
+        document.getElementById('run-protocol-btn').textContent = '运行选中协议';
+        this.refreshRecords();
+    }
+    reset() {
+        this.cascade.reset();
+        this.responseHistory = [];
+        this.stimulusMarkers = [];
+        this.lightIntensity = 0;
+        document.getElementById('intensity-slider').value = 0;
+        document.getElementById('intensity-display').textContent = '0%';
+    }
+    animate() {
+        this.updateSimulation();
+        this.drawRetina();
+        this.drawResponseGraph();
+        requestAnimationFrame(() => this.animate());
+    }
+}
+window.addEventListener('DOMContentLoaded', () => {
+    window.simulator = new EngineeredRetinaSimulator();
+    setTimeout(() => window.simulator.refreshRecords(), 500);
+});
+</script>
+</body>
+</html>
